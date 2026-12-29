@@ -57,6 +57,8 @@
       <h2>Mes dépôts sur ce téléphone</h2>
       <ul id="liste-depots"></ul>
       <button class="bouton bouton--second" type="button" id="envoyer-tout" hidden>Envoyer maintenant</button>
+      <button class="bouton bouton--second" type="button" data-prevenir hidden>Me prévenir sur ce téléphone</button>
+      <p id="note-prevenir" hidden><button class="lien" type="button" id="ne-plus-prevenir">Ne plus me prévenir sur ce téléphone</button></p>
     </section>
 
     <details class="note">
@@ -166,6 +168,8 @@
       <ul id="reference-liste"></ul>
     </div>
     <p id="texte-fin"></p>
+    <button class="bouton bouton--second" type="button" data-prevenir hidden>Me prévenir sur ce téléphone</button>
+    <p class="aide" id="etat-prevenir" role="status" hidden></p>
     <div class="pied pied--double">
       <button class="bouton" type="button" data-nouveau>Déposer un autre objet</button>
       <button class="bouton bouton--second" type="button" data-aller="accueil">Revenir à l'accueil</button>
@@ -174,6 +178,7 @@
 
 </main>
 <script src="config.js"></script>
+<script src="suivi.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

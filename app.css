@@ -158,6 +158,11 @@ form { display: contents; }
 .suivi .etat { font-weight: 700; white-space: nowrap; }
 .suivi .etat--attente, .suivi .etat--refuse { color: var(--rouge); }
 .suivi .etat--envoye { color: var(--vert); }
+.suivi .etat--d-accepte, .suivi .etat--d-collecte, .suivi .etat--d-sur_place { color: var(--vert); }
+.suivi .etat--d-refuse { color: var(--rouge); }
+.suivi .date, .suivi .reponse { display: block; font-size: 1rem; }
+.suivi .date { color: #5b564b; }
+.suivi .reponse { padding-top: 4px; }
 .note { font-size: 1.0625rem; }
 .note summary { font-weight: 600; padding: 10px 0; cursor: pointer; color: var(--vert-profond); }
 .note p { margin: 0 0 10px; }

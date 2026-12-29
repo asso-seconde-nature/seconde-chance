@@ -274,7 +274,7 @@
         : mode === "collecte" ? `Nous regardons vos photos et nous vous disons si nous pouvons venir chercher ${n > 1 ? "les objets" : "l'objet"}.`
         : `Nous regardons vos photos et nous vous répondons. Attendez notre réponse avant d'apporter ${n > 1 ? "les objets" : "l'objet"}.`;
     } else if (refuses) {
-      tampon.textContent = "Refusé";
+      tampon.textContent = "Non enregistré";
       titre.textContent = n > 1 ? `${refuses} objet${refuses > 1 ? "s" : ""} sur ${n} n'${refuses > 1 ? "ont" : "a"} pas pu être enregistré${refuses > 1 ? "s" : ""}` : "Ce dépôt n'a pas pu être enregistré";
       texte.textContent = "Recommencez le dépôt. Si cela se reproduit, contactez la recyclerie.";
     } else {
@@ -298,7 +298,10 @@
     $$('input[name="mode"]').forEach(r => { r.checked = false; });
     $("#bloc-collecte").hidden = true; $("#etat-position").textContent = "";
     peindrePhotos();
+    delete $("#etat-prevenir").dataset.message;
     aller("fin", true);
+    // Rattache ces dépôts au téléphone s'il est déjà abonné, sinon propose de prévenir.
+    suivre().then(peindrePrevenir);
   }
 
   // ---------- Envoi
@@ -329,6 +332,7 @@
   }
   async function vider() {
     for (const d of (await tous()).filter(d => d.statut === "attente")) await envoyer(d);
+    await suivre();
     if (!$('.vue[data-vue="accueil"]').hidden) peindreAccueil();
   }
   addEventListener("online", vider);
@@ -339,6 +343,7 @@
   const quand = iso => new Date(iso).toLocaleString("fr-FR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
   async function peindreAccueil() {
     $("#badge-equipe").hidden = $("#note-equipe").hidden = !equipe;
+    peindrePrevenir();
     const liste = (await tous().catch(() => [])).filter(d => d.statut !== "brouillon").sort((a, b) => b.cree.localeCompare(a.cree));
     const attente = liste.filter(d => d.statut === "attente").length;
     const alerte = $("#alerte-attente");
@@ -350,13 +355,64 @@
     $("#liste-depots").replaceChildren(...liste.map(d => {
       const li = document.createElement("li"), texte = document.createElement("span"), etat = document.createElement("span");
       const n = d.statut === "attente" ? d.photos.length : d.nb;
-      texte.textContent = `${d.ref && d.mode === "sur_place" ? d.ref + ", " : ""}${quand(d.cree)}, ${n} photo${n > 1 ? "s" : ""}`;
-      etat.className = "etat etat--" + d.statut;
-      etat.textContent = { envoye: "Envoyé", refuse: "Refusé", attente: "En attente" }[d.statut];
+      const decision = d.statut === "envoye" && d.etat;
+      const date = `${quand(d.cree)}, ${n} photo${n > 1 ? "s" : ""}`;
+      if (decision && d.objet) texte.append(element("strong", "", d.objet), element("span", "date", date));
+      else texte.textContent = (d.ref && d.mode === "sur_place" ? d.ref + ", " : "") + date;
+      if (decision && SCSuivi.detail(d)) texte.append(element("span", "reponse", SCSuivi.detail(d)));
+      etat.className = "etat etat--" + (decision ? "d-" + d.etat : d.statut);
+      etat.textContent = decision ? SCSuivi.LIBELLES[d.etat] || "Envoyé" : { envoye: "Envoyé", refuse: "Non enregistré", attente: "En attente" }[d.statut];
       li.append(texte, etat); return li;
     }));
   }
   $("#quitter-equipe").addEventListener("click", () => { memoire.ecrire("sc_equipe", null); equipe = null; peindreAccueil(); });
+
+  // ---------- Réponses de la recyclerie et notifications
+  const peutPrevenir = () => !!C.cleNotifications && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+  const abonnement = async () => {
+    if (!peutPrevenir() || Notification.permission !== "granted" || memoire.lire("sc_sans_notification")) return null;
+    const fiche = await navigator.serviceWorker.getRegistration();
+    return fiche ? fiche.pushManager.getSubscription() : null;
+  };
+  // Demande l'état des dépôts. Un téléphone abonné y rattache aussi ses nouveaux dépôts.
+  async function suivre() {
+    if (!navigator.onLine) return;
+    const a = await abonnement().catch(() => null);
+    await SCSuivi.actualiser({ abonnement: a ? a.endpoint : "" }).catch(() => {});
+  }
+  async function peindrePrevenir() {
+    const abonne = !!(await abonnement().catch(() => null));
+    const suivis = equipe ? 0 : (await SCSuivi.suivis().catch(() => [])).length;
+    $$("[data-prevenir]").forEach(b => { b.hidden = !suivis || abonne || !peutPrevenir() || Notification.permission === "denied"; });
+    $("#note-prevenir").hidden = !abonne;
+    // iPhone : les notifications n'existent que dans l'application installée.
+    const etat = $("#etat-prevenir"), installer = suivis && !peutPrevenir() && iphone && !enApp();
+    if (installer) etat.textContent = "Pour être prévenu sur cet iPhone, installez l'application depuis l'accueil, puis faites-y vos prochains dépôts.";
+    etat.hidden = !installer && !etat.dataset.message;
+  }
+  function direPrevenir(t) { const e = $("#etat-prevenir"); e.textContent = t; e.dataset.message = "1"; e.hidden = false; }
+  async function prevenir() {
+    try {
+      if (await Notification.requestPermission() !== "granted") { direPrevenir("Notifications refusées. Vous recevrez la réponse par e-mail si vous en avez donné un."); return; }
+      memoire.ecrire("sc_sans_notification", null);
+      const fiche = await navigator.serviceWorker.ready;
+      const cle = Uint8Array.from(atob(C.cleNotifications.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
+      const a = await fiche.pushManager.getSubscription() || await fiche.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: cle });
+      await SCSuivi.actualiser({ abonnement: a.endpoint });
+      direPrevenir("C'est noté. Ce téléphone vous préviendra de notre réponse.");
+    } catch { direPrevenir("Les notifications n'ont pas pu être activées. Réessayez avec du réseau."); }
+    finally { peindrePrevenir(); peindreAccueil(); }
+  }
+  $$("[data-prevenir]").forEach(b => b.addEventListener("click", prevenir));
+  $("#ne-plus-prevenir").addEventListener("click", async () => {
+    const a = await abonnement().catch(() => null);
+    memoire.ecrire("sc_sans_notification", true);
+    if (a) { await SCSuivi.actualiser({ abonnement: a.endpoint, arret: true }).catch(() => {}); await a.unsubscribe().catch(() => {}); }
+    peindrePrevenir();
+  });
+  if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", e => {
+    if (e.data === "accueil") aller("accueil"); else if (e.data === "suivi") peindreAccueil();
+  });
 
   // ---------- Installer sur l'écran d'accueil
   // Android : le navigateur propose lui-même l'installation. iPhone : aucun moyen de l'ouvrir, on montre les gestes.

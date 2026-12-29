@@ -1,6 +1,7 @@
 // Garde l'application disponible sans réseau. Changer VERSION à chaque mise en ligne.
-const VERSION = "sc-9";
-const FICHIERS = ["./", "index.html", "app.css", "app.js", "config.js", "donnees.html", "manifest.webmanifest",
+importScripts("config.js", "suivi.js");
+const VERSION = "sc-10";
+const FICHIERS = ["./", "index.html", "app.css", "app.js", "suivi.js", "config.js", "donnees.html", "manifest.webmanifest",
   "polices/bricolage.woff2", "icones/icone.svg", "icones/icone-192.png", "icones/icone-512.png", "icones/icone-masque-512.png"];
 
 self.addEventListener("install", e => {
@@ -24,4 +25,27 @@ self.addEventListener("fetch", e => {
       return garde || reseau;
     })
   );
+});
+
+// Notification : le signal reçu est vide. L'application va chercher elle-même la réponse, puis l'affiche.
+self.addEventListener("push", e => {
+  e.waitUntil((async () => {
+    let messages = [];
+    try {
+      messages = (await SCSuivi.actualiser()).map(SCSuivi.notification).filter(Boolean);
+    } catch { /* sans réseau */ }
+    // Rien de lisible, ou réponse déjà vue dans l'application : le téléphone exige quand même un message.
+    if (!messages.length) messages = [{ titre: "Seconde Nature vous a répondu", texte: "Ouvrez l'application pour lire la réponse à votre dépôt.", cle: "general" }];
+    await Promise.all(messages.slice(0, 5).map(m => self.registration.showNotification(m.titre, { body: m.texte, tag: m.cle, icon: "icones/icone-192.png", badge: "icones/icone-192.png", lang: "fr" })));
+    for (const c of await self.clients.matchAll({ type: "window" })) c.postMessage("suivi");
+  })());
+});
+self.addEventListener("notificationclick", e => {
+  e.notification.close();
+  e.waitUntil((async () => {
+    const fenetres = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    const ouverte = fenetres.find(c => c.url.startsWith(self.registration.scope));
+    if (ouverte) { ouverte.postMessage("accueil"); return ouverte.focus(); }
+    return self.clients.openWindow("./");
+  })());
 });
