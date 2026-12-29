@@ -1,7 +1,7 @@
 // Garde l'application disponible sans réseau. Changer VERSION à chaque mise en ligne.
-const VERSION = "sc-4";
+const VERSION = "sc-7";
 const FICHIERS = ["./", "index.html", "app.css", "app.js", "config.js", "manifest.webmanifest",
-  "polices/bricolage.woff2", "icones/icone.svg", "icones/icone-192.png", "icones/icone-512.png"];
+  "polices/bricolage.woff2", "icones/icone.svg", "icones/icone-192.png", "icones/icone-512.png", "icones/icone-masque-512.png"];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(FICHIERS)).then(() => self.skipWaiting()));
