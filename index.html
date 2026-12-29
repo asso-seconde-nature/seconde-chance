@@ -70,7 +70,9 @@
   <section class="vue" data-vue="photo" hidden>
     <p class="etape" data-etape="1"></p>
     <h1>Prenez l'objet en photo</h1>
-    <p class="aide">Un objet ou un lot. Trois photos au plus.</p>
+    <p class="aide">Plusieurs objets ? Photographiez-les un par un.</p>
+
+    <ul class="objets" id="objets" aria-label="Objets à déposer"></ul>
 
     <div class="cadre" id="cadre">
       <label class="etiquette etiquette--photo" for="prise">
@@ -80,7 +82,10 @@
       <input class="cache" id="prise" type="file" accept="image/*" capture="environment">
     </div>
 
-    <ul class="vignettes" id="vignettes" aria-label="Photos prises"></ul>
+    <div class="question" id="question" role="group" aria-labelledby="question-titre" hidden>
+      <h2 id="question-titre"></h2>
+      <div id="question-choix"></div>
+    </div>
 
     <p><label class="lien" for="galerie">Choisir dans mes photos</label>
       <input class="cache" id="galerie" type="file" accept="image/*" multiple></p>
@@ -138,8 +143,6 @@
         <label class="champ" for="mail">ou e-mail
           <input id="mail" type="email" autocomplete="email" inputmode="email"></label>
       </div>
-      <label class="champ" for="remarque"><span>Une précision ? <span class="discret">Facultatif</span></span>
-        <textarea id="remarque" rows="2" placeholder="Fonctionne, manque le couvercle"></textarea></label>
       <!-- Champ piège contre les robots : laissé vide par une personne. -->
       <label class="cache" aria-hidden="true">Site web <input id="site" type="text" tabindex="-1" autocomplete="off"></label>
 
@@ -157,7 +160,10 @@
   <section class="vue" data-vue="fin" hidden>
     <p class="tampon" id="tampon"></p>
     <h1 id="titre-fin"></h1>
-    <p class="reference" id="reference" hidden>Écrivez cette référence sur l'étiquette <strong id="reference-numero"></strong></p>
+    <div class="reference" id="reference" hidden>
+      <p id="reference-texte"></p>
+      <ul id="reference-liste"></ul>
+    </div>
     <p id="texte-fin"></p>
     <div class="pied pied--double">
       <button class="bouton" type="button" data-nouveau>Déposer un autre objet</button>
