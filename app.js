@@ -188,13 +188,17 @@
     etat.textContent = "Recherche de votre position…";
     navigator.geolocation.getCurrentPosition(async p => {
       depot.lat = +p.coords.latitude.toFixed(5); depot.lon = +p.coords.longitude.toFixed(5);
+      $("#erreur-transport").hidden = true;
+      // Sans réseau, la position suffit : l'adresse sera retrouvée à la réception du dépôt.
+      const plusTard = "Position notée. Nous retrouverons l'adresse à la réception. Vous pouvez aussi l'écrire.";
+      if (!navigator.onLine) { etat.textContent = plusTard; return; }
       try {
         const r = await fetch(`${C.adresse}?lon=${depot.lon}&lat=${depot.lat}&limit=1`);
         const trouve = (await r.json()).features[0];
         if (!trouve) throw new Error("aucune adresse");
         $("#adresse").value = trouve.properties.label;
         etat.textContent = "Adresse trouvée. Corrigez-la si besoin.";
-      } catch { etat.textContent = "Position notée, mais pas d'adresse trouvée. Écrivez-la."; }
+      } catch { etat.textContent = plusTard; }
     }, () => { etat.textContent = "Position refusée ou introuvable. Écrivez l'adresse."; },
     { enableHighAccuracy: true, timeout: 15000 });
   });
@@ -202,7 +206,7 @@
     const erreur = $("#erreur-transport");
     const dire = t => { erreur.textContent = t; erreur.hidden = false; };
     if (!depot.mode) return dire("Choisissez l'une des deux réponses.");
-    if (depot.mode === "collecte" && !$("#adresse").value.trim()) return dire("Indiquez où se trouve l'objet.");
+    if (depot.mode === "collecte" && !$("#adresse").value.trim() && depot.lat == null) return dire("Indiquez où se trouve l'objet : votre position ou une adresse.");
     erreur.hidden = true;
     aller("contact");
   });
