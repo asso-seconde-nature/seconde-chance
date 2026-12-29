@@ -61,8 +61,10 @@
     window.scrollTo(0, 0);
     $("#contenu").focus({ preventScroll: true });
   }
+  let nouvelleVersion = false;
   function aller(vue, remplacer) {
     history[remplacer ? "replaceState" : "pushState"]({ vue }, "", "#" + vue);
+    if (vue === "accueil" && nouvelleVersion) { location.reload(); return; }
     montrer(vue);
   }
   addEventListener("popstate", e => montrer((e.state && e.state.vue) || "accueil"));
@@ -467,5 +469,16 @@
     }
     vider();
   })();
-  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+  // Nouvelle version : elle s'applique tout de suite à l'accueil, sinon au retour à l'accueil, jamais pendant une saisie.
+  if ("serviceWorker" in navigator) {
+    const dejaInstallee = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener("controllerchange", () => {
+      if (!dejaInstallee) return;
+      nouvelleVersion = true;
+      if (!$('.vue[data-vue="accueil"]').hidden) location.reload();
+    });
+    navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(fiche => {
+      document.addEventListener("visibilitychange", () => { if (!document.hidden) fiche.update().catch(() => {}); });
+    }).catch(() => {});
+  }
 })();
