@@ -4,9 +4,9 @@ Application web pour téléphone de la recyclerie [Seconde Nature](https://www.s
 
 ## État
 
-Première tranche : l'écran « Déposer mes objets », utilisable sans réseau. L'envoi n'est pas encore branché : tant que `envoi` est vide dans `config.js`, les dépôts restent sur le téléphone.
+L'écran « Déposer mes objets » fonctionne, y compris sans réseau. Chaque dépôt devient une demande à traiter par l'équipe de la recyclerie.
 
-À venir : réception des dépôts, proposition de fiche à partir de la photo, puis « Derniers arrivages » pour les adhérents.
+À venir : proposition de fiche à partir de la photo, puis « Derniers arrivages » pour les adhérents.
 
 ## Ce que fait l'application
 
@@ -14,7 +14,7 @@ Première tranche : l'écran « Déposer mes objets », utilisable sans réseau.
 2. **Transport** : « Je l'apporte » ou « Je ne peux pas le transporter ». Dans le second cas, l'adresse est proposée à partir de la position (service public de l'IGN) et reste modifiable.
 3. **Contact** : nom, téléphone ou e-mail, accord de don.
 
-Un dépôt est d'abord gardé sur le téléphone, puis envoyé. Sans réseau, il part à la réouverture de l'application. Chaque dépôt porte un numéro unique : le serveur répond `409` s'il l'a déjà reçu.
+Un dépôt est d'abord gardé sur le téléphone, puis envoyé. Sans réseau, il part à la réouverture de l'application. Chaque dépôt porte un numéro unique : le serveur répond `409` s'il l'a déjà reçu. Une réponse `408`, `429` ou `5xx` fait réessayer plus tard ; une autre réponse `4xx` marque le dépôt comme refusé.
 
 **Mode équipe** : ouvrir l'application avec `?equipe=CODE` enregistre le code sur le téléphone. Le parcours passe à deux étapes (photo, prénom) pour les objets déjà sur place.
 

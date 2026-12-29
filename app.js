@@ -190,15 +190,19 @@
     }
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
     const fait = depot;
-    const parti = await envoyer(fait);
+    const etat = await envoyer(fait);
     bouton.disabled = false; bouton.textContent = "Envoyer mon dépôt";
-    finir(fait, parti);
+    finir(fait, etat);
   });
 
-  function finir(d, parti) {
-    const tampon = $("#tampon");
+  function finir(d, etat) {
+    const tampon = $("#tampon"), parti = etat === "envoye";
     tampon.classList.toggle("tampon--attente", !parti);
-    if (parti) {
+    if (etat === "refuse") {
+      tampon.textContent = "Refusé";
+      $("#titre-fin").textContent = "Ce dépôt n'a pas pu être enregistré";
+      $("#texte-fin").textContent = "Recommencez le dépôt. Si cela se reproduit, contactez la recyclerie.";
+    } else if (parti) {
       tampon.textContent = "Bien reçu";
       $("#titre-fin").textContent = "Merci, votre dépôt est arrivé";
       $("#texte-fin").textContent = d.mode === "sur_place" ? "Il est dans la liste des dépôts à valider."
@@ -223,7 +227,7 @@
   // ---------- Envoi
   const enVol = new Set();
   async function envoyer(d) {
-    if (!C.envoi || !navigator.onLine || enVol.has(d.id)) return false;
+    if (!C.envoi || !navigator.onLine || enVol.has(d.id)) return "attente";
     enVol.add(d.id);
     const f = new FormData();
     const champs = { id: d.id, cree: d.cree, mode: d.mode, nom: d.nom, telephone: d.tel, email: d.mail, remarque: d.remarque,
@@ -235,11 +239,13 @@
     try {
       const r = await fetch(C.envoi, { method: "POST", body: f, signal: arret.signal });
       // 409 : le serveur a déjà ce dépôt. Il est donc bien arrivé.
-      if (!r.ok && r.status !== 409) throw new Error("refus " + r.status);
-      Object.assign(d, { statut: "envoye", envoye: new Date().toISOString(), nb: d.photos.length, photos: [] });
+      // 408, 429 et 5xx : à réessayer plus tard. Autre 4xx : dépôt refusé, inutile de le renvoyer.
+      const arrive = r.ok || r.status === 409;
+      if (!arrive && (r.status >= 500 || r.status === 408 || r.status === 429)) return "attente";
+      Object.assign(d, { statut: arrive ? "envoye" : "refuse", envoye: new Date().toISOString(), nb: d.photos.length, photos: [] });
       await garder(d);
-      return true;
-    } catch { return false; }
+      return d.statut;
+    } catch { return "attente"; }
     finally { clearTimeout(minuterie); enVol.delete(d.id); }
   }
   async function vider() {
@@ -264,10 +270,10 @@
     $("#envoyer-tout").hidden = !attente || !C.envoi;
     $("#liste-depots").replaceChildren(...liste.map(d => {
       const li = document.createElement("li"), texte = document.createElement("span"), etat = document.createElement("span");
-      const n = d.statut === "envoye" ? d.nb : d.photos.length;
+      const n = d.statut === "attente" ? d.photos.length : d.nb;
       texte.textContent = `${quand(d.cree)}, ${n} photo${n > 1 ? "s" : ""}`;
       etat.className = "etat etat--" + d.statut;
-      etat.textContent = d.statut === "envoye" ? "Envoyé" : "En attente";
+      etat.textContent = { envoye: "Envoyé", refuse: "Refusé", attente: "En attente" }[d.statut];
       li.append(texte, etat); return li;
     }));
   }
@@ -277,7 +283,7 @@
   (async () => {
     const liste = await tous().catch(() => []);
     const limite = Date.now() - GARDE_JOURS * 864e5;
-    for (const d of liste) if (d.statut === "envoye" && Date.parse(d.envoye) < limite) await oublier(d.id);
+    for (const d of liste) if (d.statut !== "attente" && d.statut !== "brouillon" && Date.parse(d.envoye) < limite) await oublier(d.id);
     const brouillon = liste.find(d => d.statut === "brouillon" && d.photos.length);
     if (brouillon) depot = brouillon;
     peindrePhotos();
