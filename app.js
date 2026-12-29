@@ -286,6 +286,40 @@
   }
   $("#quitter-equipe").addEventListener("click", () => { memoire.ecrire("sc_equipe", null); equipe = null; peindreAccueil(); });
 
+  // ---------- Installer sur l'écran d'accueil
+  // Android : le navigateur propose lui-même l'installation. iPhone : aucun moyen de l'ouvrir, on montre les gestes.
+  const enApp = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+  const iphone = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const mobile = iphone || /Android/.test(navigator.userAgent);
+  let invite = null;
+  function peindreInstaller() { $("#installer").hidden = enApp() || !(invite || mobile); }
+  addEventListener("beforeinstallprompt", e => { e.preventDefault(); invite = e; peindreInstaller(); });
+  addEventListener("appinstalled", () => {
+    invite = null;
+    $("#bouton-installer").hidden = $("#aide-autre").hidden = true;
+    $("#etat-installer").textContent = "C'est installé. Ouvrez Seconde Chance depuis l'écran d'accueil.";
+    $("#etat-installer").hidden = false;
+  });
+  $("#bouton-installer").addEventListener("click", async () => {
+    if (invite) {
+      const demande = invite; invite = null;
+      demande.prompt();
+      const choix = await demande.userChoice.catch(() => null);
+      if (!choix || choix.outcome !== "accepted") peindreInstaller();
+      return;
+    }
+    const aide = $(iphone ? "#aide-iphone" : "#aide-autre");
+    aide.hidden = !aide.hidden;
+    $("#bouton-installer").setAttribute("aria-expanded", String(!aide.hidden));
+    // Sur iPhone, l'application installée ne voit pas ce que Safari a retenu.
+    // Le code d'équipe est donc remis dans l'adresse que l'icône enregistrera.
+    if (iphone && equipe) {
+      const fiche = $('link[rel="manifest"]'); if (fiche) fiche.remove();
+      history.replaceState(history.state, "", location.pathname + (aide.hidden ? "" : "?equipe=" + encodeURIComponent(equipe)));
+    }
+  });
+  peindreInstaller();
+
   // ---------- Démarrage
   (async () => {
     const liste = await tous().catch(() => []);
