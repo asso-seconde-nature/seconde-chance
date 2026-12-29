@@ -1,11 +1,11 @@
 // Garde l'application disponible sans réseau. Changer VERSION à chaque mise en ligne.
 importScripts("config.js", "suivi.js");
-const VERSION = "sc-10";
+const VERSION = "sc-11";
 const FICHIERS = ["./", "index.html", "app.css", "app.js", "suivi.js", "config.js", "donnees.html", "manifest.webmanifest",
   "polices/bricolage.woff2", "icones/icone.svg", "icones/icone-192.png", "icones/icone-512.png", "icones/icone-masque-512.png"];
 
 self.addEventListener("install", e => {
-  e.waitUntil(caches.open(VERSION).then(c => c.addAll(FICHIERS)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(VERSION).then(c => c.addAll(FICHIERS.map(f => new Request(f, { cache: "reload" })))).then(() => self.skipWaiting()));
 });
 self.addEventListener("activate", e => {
   e.waitUntil(caches.keys()
@@ -18,7 +18,7 @@ self.addEventListener("fetch", e => {
   if (e.request.method !== "GET" || u.origin !== location.origin) return;
   e.respondWith(
     caches.match(e.request, { ignoreSearch: true }).then(garde => {
-      const reseau = fetch(e.request).then(r => {
+      const reseau = fetch(e.request, { cache: "no-cache" }).then(r => {
         if (r.ok) caches.open(VERSION).then(c => c.put(e.request, r.clone()));
         return r.clone();
       }).catch(() => garde || caches.match("index.html"));
