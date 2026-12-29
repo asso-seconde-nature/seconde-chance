@@ -7,6 +7,9 @@
 <meta name="description" content="Déposez un objet à la recyclerie Seconde Nature avec une simple photo.">
 <meta name="theme-color" content="#0f3d1c">
 <link rel="manifest" href="manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Seconde Chance">
 <link rel="icon" href="icones/icone.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icones/icone-192.png">
 <link rel="preload" href="polices/bricolage.woff2" as="font" type="font/woff2" crossorigin>
@@ -35,6 +38,20 @@
       <span class="etiquette__titre">Derniers arrivages</span>
       <span class="etiquette__texte">Bientôt, pour les adhérents.</span>
     </div>
+
+    <section class="installer" id="installer" hidden>
+      <button class="bouton bouton--second" type="button" id="bouton-installer" aria-expanded="false" aria-controls="aide-iphone aide-autre">Installer sur mon téléphone</button>
+      <ol class="gestes" id="aide-iphone" hidden>
+        <li>Touchez <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M7 11H5v10h14V11h-2"/></svg> <b>Partager</b>, en bas ou en haut de l'écran. S'il n'y est pas, touchez d'abord les trois points.</li>
+        <li>Faites défiler, puis touchez <b>Sur l'écran d'accueil</b>.</li>
+        <li>Touchez <b>Ajouter</b>.</li>
+      </ol>
+      <ol class="gestes" id="aide-autre" hidden>
+        <li>Ouvrez le menu du navigateur (les trois points).</li>
+        <li>Touchez <b>Installer</b> ou <b>Ajouter à l'écran d'accueil</b>.</li>
+      </ol>
+      <p class="aide" id="etat-installer" role="status" hidden></p>
+    </section>
 
     <section class="suivi" id="suivi" hidden>
       <h2>Mes dépôts sur ce téléphone</h2>
