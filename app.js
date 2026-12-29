@@ -197,6 +197,7 @@
 
   function finir(d, etat) {
     const tampon = $("#tampon"), parti = etat === "envoye";
+    let reference = "";
     tampon.classList.toggle("tampon--attente", !parti);
     if (etat === "refuse") {
       tampon.textContent = "Refusé";
@@ -204,6 +205,7 @@
       $("#texte-fin").textContent = "Recommencez le dépôt. Si cela se reproduit, contactez la recyclerie.";
     } else if (parti) {
       tampon.textContent = "Bien reçu";
+      reference = d.mode === "sur_place" ? d.ref : "";
       $("#titre-fin").textContent = "Merci, votre dépôt est arrivé";
       $("#texte-fin").textContent = d.mode === "sur_place" ? "Il est dans la liste des dépôts à valider."
         : d.mode === "collecte" ? "Nous regardons vos photos et nous vous disons si nous pouvons venir chercher l'objet."
@@ -215,6 +217,9 @@
         ? "Il partira dès que vous rouvrirez l'application avec du réseau. Gardez l'application d'ici là."
         : "L'application est en essai : l'envoi n'est pas encore branché.";
     }
+    // Équipe : la référence à recopier sur l'étiquette de l'objet
+    $("#reference").hidden = !reference;
+    $("#reference-numero").textContent = reference || "";
     // Remise à zéro pour le dépôt suivant
     depot = nouveau();
     $("#formulaire").reset(); $("#adresse").value = $("#acces").value = $("#dispo").value = "";
@@ -242,6 +247,8 @@
       // 408, 429 et 5xx : à réessayer plus tard. Autre 4xx : dépôt refusé, inutile de le renvoyer.
       const arrive = r.ok || r.status === 409;
       if (!arrive && (r.status >= 500 || r.status === 408 || r.status === 429)) return "attente";
+      const reponse = await r.json().catch(() => ({}));
+      if (/^SC[0-9]+$/.test(reponse.ref || "")) d.ref = reponse.ref;
       Object.assign(d, { statut: arrive ? "envoye" : "refuse", envoye: new Date().toISOString(), nb: d.photos.length, photos: [] });
       await garder(d);
       return d.statut;
@@ -271,13 +278,47 @@
     $("#liste-depots").replaceChildren(...liste.map(d => {
       const li = document.createElement("li"), texte = document.createElement("span"), etat = document.createElement("span");
       const n = d.statut === "attente" ? d.photos.length : d.nb;
-      texte.textContent = `${quand(d.cree)}, ${n} photo${n > 1 ? "s" : ""}`;
+      texte.textContent = `${d.ref && d.mode === "sur_place" ? d.ref + ", " : ""}${quand(d.cree)}, ${n} photo${n > 1 ? "s" : ""}`;
       etat.className = "etat etat--" + d.statut;
       etat.textContent = { envoye: "Envoyé", refuse: "Refusé", attente: "En attente" }[d.statut];
       li.append(texte, etat); return li;
     }));
   }
   $("#quitter-equipe").addEventListener("click", () => { memoire.ecrire("sc_equipe", null); equipe = null; peindreAccueil(); });
+
+  // ---------- Installer sur l'écran d'accueil
+  // Android : le navigateur propose lui-même l'installation. iPhone : aucun moyen de l'ouvrir, on montre les gestes.
+  const enApp = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+  const iphone = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const mobile = iphone || /Android/.test(navigator.userAgent);
+  let invite = null;
+  function peindreInstaller() { $("#installer").hidden = enApp() || !(invite || mobile); }
+  addEventListener("beforeinstallprompt", e => { e.preventDefault(); invite = e; peindreInstaller(); });
+  addEventListener("appinstalled", () => {
+    invite = null;
+    $("#bouton-installer").hidden = $("#aide-autre").hidden = true;
+    $("#etat-installer").textContent = "C'est installé. Ouvrez Seconde Chance depuis l'écran d'accueil.";
+    $("#etat-installer").hidden = false;
+  });
+  $("#bouton-installer").addEventListener("click", async () => {
+    if (invite) {
+      const demande = invite; invite = null;
+      demande.prompt();
+      const choix = await demande.userChoice.catch(() => null);
+      if (!choix || choix.outcome !== "accepted") peindreInstaller();
+      return;
+    }
+    const aide = $(iphone ? "#aide-iphone" : "#aide-autre");
+    aide.hidden = !aide.hidden;
+    $("#bouton-installer").setAttribute("aria-expanded", String(!aide.hidden));
+    // Sur iPhone, l'application installée ne voit pas ce que Safari a retenu.
+    // Le code d'équipe est donc remis dans l'adresse que l'icône enregistrera.
+    if (iphone && equipe) {
+      const fiche = $('link[rel="manifest"]'); if (fiche) fiche.remove();
+      history.replaceState(history.state, "", location.pathname + (aide.hidden ? "" : "?equipe=" + encodeURIComponent(equipe)));
+    }
+  });
+  peindreInstaller();
 
   // ---------- Démarrage
   (async () => {
