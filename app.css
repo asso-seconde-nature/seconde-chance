@@ -182,6 +182,12 @@ form { display: contents; }
 .reference img { width: 68px; height: 68px; object-fit: cover; }
 .reference strong { font-size: 3rem; font-weight: 800; line-height: 1; letter-spacing: .01em; }
 
+/* Page de texte */
+.texte { padding: 24px var(--marge) 48px; display: grid; gap: 14px; }
+.texte > * { margin: 0; }
+.texte h2 { margin-top: 12px; font-size: 1.3125rem; line-height: 1.2; }
+.texte ul { padding-left: 1.2em; display: grid; gap: 6px; }
+
 /* Installation sur l'écran d'accueil */
 .installer { display: grid; gap: 12px; }
 .gestes { margin: 0; padding: 16px 18px 16px 40px; display: grid; gap: 10px; background: #fff9; box-shadow: inset 0 0 0 2px var(--kraft-fonce); border-radius: 6px; }
