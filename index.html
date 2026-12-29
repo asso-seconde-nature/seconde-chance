@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Seconde Chance : déposer un objet</title>
+<meta name="description" content="Déposez un objet à la recyclerie Seconde Nature avec une simple photo.">
+<meta name="theme-color" content="#0f3d1c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icones/icone.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icones/icone-192.png">
+<link rel="preload" href="polices/bricolage.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="bandeau">
+  <a class="marque" href="./" data-aller="accueil">Seconde Chance</a>
+  <span class="equipe" id="badge-equipe" hidden>Équipe</span>
+</header>
+
+<main id="contenu" tabindex="-1">
+
+  <!-- Accueil -->
+  <section class="vue" data-vue="accueil">
+    <h1>Que voulez-vous faire ?</h1>
+
+    <p class="alerte" id="alerte-attente" hidden></p>
+
+    <button class="etiquette etiquette--action" type="button" data-aller="photo">
+      <span class="etiquette__titre">Déposer mes objets</span>
+      <span class="etiquette__texte">Une photo suffit. On vous répond.</span>
+    </button>
+
+    <div class="etiquette etiquette--bientot" aria-disabled="true">
+      <span class="etiquette__titre">Derniers arrivages</span>
+      <span class="etiquette__texte">Bientôt, pour les adhérents.</span>
+    </div>
+
+    <section class="suivi" id="suivi" hidden>
+      <h2>Mes dépôts sur ce téléphone</h2>
+      <ul id="liste-depots"></ul>
+      <button class="bouton bouton--second" type="button" id="envoyer-tout" hidden>Envoyer maintenant</button>
+    </section>
+
+    <details class="note">
+      <summary>Ce que deviennent vos données</summary>
+      <p>Vos photos et vos coordonnées servent uniquement à traiter votre don. Les photos sont analysées automatiquement par un service d'intelligence artificielle (Anthropic, États-Unis) pour préparer la fiche de l'objet. Ne photographiez que l'objet : ni personne, ni document.</p>
+      <p id="note-equipe" hidden><button class="lien" type="button" id="quitter-equipe">Quitter le mode équipe</button></p>
+    </details>
+  </section>
+
+  <!-- Étape 1 : photo -->
+  <section class="vue" data-vue="photo" hidden>
+    <p class="etape" data-etape="1"></p>
+    <h1>Prenez l'objet en photo</h1>
+    <p class="aide">Un objet ou un lot. Trois photos au plus.</p>
+
+    <div class="cadre" id="cadre">
+      <label class="etiquette etiquette--photo" for="prise">
+        <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M17 10l-3 5H8a3 3 0 0 0-3 3v19a3 3 0 0 0 3 3h32a3 3 0 0 0 3-3V18a3 3 0 0 0-3-3h-6l-3-5z"/><circle cx="24" cy="27" r="8"/></svg>
+        <span class="etiquette__titre" id="texte-prise">Prendre une photo</span>
+      </label>
+      <input class="cache" id="prise" type="file" accept="image/*" capture="environment">
+    </div>
+
+    <ul class="vignettes" id="vignettes" aria-label="Photos prises"></ul>
+
+    <p><label class="lien" for="galerie">Choisir dans mes photos</label>
+      <input class="cache" id="galerie" type="file" accept="image/*" multiple></p>
+    <p class="erreur" id="erreur-photo" role="alert" hidden></p>
+
+    <details class="note">
+      <summary>Ce que la recyclerie accepte</summary>
+      <p>Des objets propres, complets et en état de marche. La recyclerie peut refuser un objet selon son état.</p>
+      <p><a id="lien-liste" href="#" target="_blank" rel="noopener">Voir la liste complète sur le site</a></p>
+    </details>
+
+    <div class="pied"><button class="bouton" type="button" id="suite-photo" disabled>Continuer</button></div>
+  </section>
+
+  <!-- Étape 2 : transport -->
+  <section class="vue" data-vue="transport" hidden>
+    <p class="etape" data-etape="2"></p>
+    <h1>Comment l'objet arrive-t-il ?</h1>
+
+    <div class="choix" role="radiogroup" aria-label="Transport">
+      <label class="choix__carte"><input type="radio" name="mode" value="apport">
+        <span class="choix__titre">Je l'apporte à la recyclerie</span>
+        <span class="choix__texte">On vous dit si on peut le prendre, et quand venir.</span></label>
+      <label class="choix__carte"><input type="radio" name="mode" value="collecte">
+        <span class="choix__titre">Je ne peux pas le transporter</span>
+        <span class="choix__texte">On regarde si on peut venir le chercher. Ce n'est pas garanti.</span></label>
+    </div>
+
+    <div id="bloc-collecte" hidden>
+      <label class="champ" for="adresse">Où se trouve l'objet ?
+        <input id="adresse" type="text" autocomplete="street-address" placeholder="12 rue des Lilas, 17400 Saint-Jean-d'Angély"></label>
+      <button class="bouton bouton--second" type="button" id="position">Utiliser ma position</button>
+      <p class="aide" id="etat-position" role="status"></p>
+      <label class="champ" for="acces">Accès : étage, ascenseur, code
+        <input id="acces" type="text" placeholder="2ᵉ étage sans ascenseur"></label>
+      <label class="champ" for="dispo">Quand êtes-vous disponible ?
+        <input id="dispo" type="text" placeholder="Le samedi matin"></label>
+    </div>
+    <p class="erreur" id="erreur-transport" role="alert" hidden></p>
+
+    <div class="pied"><button class="bouton" type="button" id="suite-transport">Continuer</button></div>
+  </section>
+
+  <!-- Étape 3 : contact -->
+  <section class="vue" data-vue="contact" hidden>
+    <p class="etape" data-etape="3"></p>
+    <h1 id="titre-contact">Comment vous répondre ?</h1>
+
+    <form id="formulaire" novalidate>
+      <label class="champ" for="nom"><span id="lib-nom">Nom et prénom</span>
+        <input id="nom" type="text" autocomplete="name" required></label>
+      <div id="bloc-contact">
+        <label class="champ" for="tel">Téléphone
+          <input id="tel" type="tel" autocomplete="tel" inputmode="tel"></label>
+        <label class="champ" for="mail">ou e-mail
+          <input id="mail" type="email" autocomplete="email" inputmode="email"></label>
+      </div>
+      <label class="champ" for="remarque"><span>Une précision ? <span class="discret">Facultatif</span></span>
+        <textarea id="remarque" rows="2" placeholder="Fonctionne, manque le couvercle"></textarea></label>
+      <!-- Champ piège contre les robots : laissé vide par une personne. -->
+      <label class="cache" aria-hidden="true">Site web <input id="site" type="text" tabindex="-1" autocomplete="off"></label>
+
+      <label class="coche" id="bloc-accord"><input id="accord" type="checkbox">
+        <span>Je donne ces objets à l'association Seconde Nature, qui peut les vendre, les donner, les recycler ou les refuser. Je suis majeur·e et ils m'appartiennent.</span></label>
+      <label class="coche"><input id="retenir" type="checkbox" checked>
+        <span>Retenir mes coordonnées sur ce téléphone</span></label>
+      <p class="erreur" id="erreur-contact" role="alert" hidden></p>
+
+      <div class="pied"><button class="bouton" type="submit" id="envoyer">Envoyer mon dépôt</button></div>
+    </form>
+  </section>
+
+  <!-- Fin -->
+  <section class="vue" data-vue="fin" hidden>
+    <p class="tampon" id="tampon"></p>
+    <h1 id="titre-fin"></h1>
+    <p id="texte-fin"></p>
+    <div class="pied pied--double">
+      <button class="bouton" type="button" data-nouveau>Déposer un autre objet</button>
+      <button class="bouton bouton--second" type="button" data-aller="accueil">Revenir à l'accueil</button>
+    </div>
+  </section>
+
+</main>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
