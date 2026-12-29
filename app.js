@@ -35,10 +35,10 @@
 
   // ---------- Mode équipe : lien avec un code, pour les bénévoles
   const parametres = new URLSearchParams(location.search);
-  if (parametres.get("equipe")) {
-    memoire.ecrire("sc_equipe", parametres.get("equipe").slice(0, 40));
-    history.replaceState(null, "", location.pathname);
-  }
+  if (parametres.get("equipe")) memoire.ecrire("sc_equipe", parametres.get("equipe").slice(0, 40));
+  // Lien « Installer l'application » du site : l'accueil s'ouvre sur l'installation.
+  const versInstallation = parametres.has("installer");
+  if (parametres.get("equipe") || versInstallation) history.replaceState(null, "", location.pathname);
   let equipe = memoire.lire("sc_equipe");
 
   // ---------- Le dépôt en cours : un ou plusieurs objets, chacun avec ses photos et sa précision.
@@ -405,6 +405,10 @@
     }
     peindrePhotos();
     aller("accueil", true);
+    if (versInstallation && !$("#installer").hidden) {
+      if (iphone) $("#bouton-installer").click();
+      $("#installer").scrollIntoView({ block: "center" });
+    }
     vider();
   })();
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});

@@ -1,5 +1,5 @@
 // Garde l'application disponible sans réseau. Changer VERSION à chaque mise en ligne.
-const VERSION = "sc-8";
+const VERSION = "sc-9";
 const FICHIERS = ["./", "index.html", "app.css", "app.js", "config.js", "donnees.html", "manifest.webmanifest",
   "polices/bricolage.woff2", "icones/icone.svg", "icones/icone-192.png", "icones/icone-512.png", "icones/icone-masque-512.png"];
 
